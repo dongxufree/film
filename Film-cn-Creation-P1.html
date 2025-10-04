@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 提案生成 - NeoFilm AI</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+<script>
+tailwind.config = {
+theme: {
+extend: {
+colors: {
+primary: '#0FF0E9',
+secondary: '#B967FF'
+},
+borderRadius: {
+'none': '0px',
+'sm': '4px',
+DEFAULT: '8px',
+'md': '12px',
+'lg': '16px',
+'xl': '20px',
+'2xl': '24px',
+'3xl': '32px',
+'full': '9999px',
+'button': '8px'
+},
+fontFamily: {
+'inter': ['Inter', 'sans-serif'],
+'orbitron': ['Orbitron', 'sans-serif']
+}
+}
+}
+}
+</script>
+<style>
+:where([class^="ri-"])::before {
+content: "\f3c2";
+}
+body {
+font-family: 'Inter', sans-serif;
+background: linear-gradient(135deg, #0A0F2D 0%, #1A1A1A 50%, #212121 100%);
+min-height: 100vh;
+}
+.neumorphic {
+background: rgba(255, 255, 255, 0.05);
+backdrop-filter: blur(10px);
+border: 1px solid rgba(255, 255, 255, 0.1);
+box-shadow:
+inset 0 1px 0 rgba(255, 255, 255, 0.1),
+0 4px 20px rgba(0, 0, 0, 0.3),
+0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.loading-overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0, 0, 0, 0.95);
+backdrop-filter: blur(20px);
+z-index: 100;
+display: flex;
+align-items: center;
+justify-content: center;
+flex-direction: column;
+}
+.holographic-spiral {
+width: 200px;
+height: 200px;
+border-radius: 50%;
+background: conic-gradient(from 0deg, transparent, #0FF0E9, #B967FF, transparent);
+animation: spiral-rotate 3s linear infinite;
+position: relative;
+}
+.holographic-spiral::before {
+content: '';
+position: absolute;
+top: 10px;
+left: 10px;
+right: 10px;
+bottom: 10px;
+border-radius: 50%;
+background: rgba(10, 15, 45, 0.9);
+}
+.pulse-effect {
+position: absolute;
+width: 300px;
+height: 300px;
+border-radius: 50%;
+border: 2px solid #0FF0E9;
+animation: pulse-expand 2s ease-out infinite;
+opacity: 0;
+}
+.pulse-effect:nth-child(2) {
+animation-delay: 0.5s;
+}
+.pulse-effect:nth-child(3) {
+animation-delay: 1s;
+}
+@keyframes spiral-rotate {
+0% { transform: rotate(0deg); }
+100% { transform: rotate(360deg); }
+}
+@keyframes pulse-expand {
+0% {
+transform: scale(0.5);
+opacity: 1;
+}
+100% {
+transform: scale(1.5);
+opacity: 0;
+}
+}
+.loading-text {
+font-family: 'Orbitron', sans-serif;
+font-size: 1.5rem;
+color: #0FF0E9;
+margin-top: 2rem;
+text-align: center;
+animation: text-glow 2s ease-in-out infinite alternate;
+}
+@keyframes text-glow {
+from {
+text-shadow: 0 0 10px #0FF0E9;
+}
+to {
+text-shadow: 0 0 20px #0FF0E9, 0 0 30px #0FF0E9;
+}
+}
+.gallery-container {
+display: none;
+overflow-x: auto;
+scroll-snap-type: x mandatory;
+-webkit-overflow-scrolling: touch;
+cursor: grab;
+}
+.gallery-container::-webkit-scrollbar {
+display: none;
+}
+.proposal-card {
+min-width: 100vw;
+scroll-snap-align: start;
+position: relative;
+height: 100vh;
+background-size: cover;
+background-position: center;
+display: flex;
+flex-direction: column;
+justify-content: flex-end;
+}
+.proposal-overlay {
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.8) 100%);
+}
+.proposal-content {
+position: relative;
+z-index: 10;
+padding: 2rem;
+color: white;
+}
+.proposal-title {
+font-family: 'Orbitron', sans-serif;
+font-size: 2rem;
+font-weight: 700;
+margin-bottom: 1rem;
+text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+}
+.proposal-synopsis {
+font-size: 1rem;
+margin-bottom: 1rem;
+line-height: 1.6;
+opacity: 0.9;
+}
+.proposal-tags {
+display: flex;
+flex-wrap: wrap;
+gap: 0.5rem;
+margin-bottom: 2rem;
+}
+.proposal-tag {
+background: rgba(15, 240, 233, 0.2);
+border: 1px solid rgba(15, 240, 233, 0.4);
+padding: 0.25rem 0.75rem;
+border-radius: 1rem;
+font-size: 0.75rem;
+color: #0FF0E9;
+}
+.proposal-buttons {
+display: flex;
+gap: 1rem;
+}
+.btn-primary {
+background: linear-gradient(135deg, #0FF0E9, #B967FF);
+color: black;
+font-weight: 600;
+padding: 0 2rem;
+border-radius: 9999px;
+border: none;
+cursor: pointer;
+flex: 1;
+transition: all 0.3s ease;
+}
+.btn-secondary {
+background: rgba(255, 255, 255, 0.1);
+color: white;
+font-weight: 600;
+padding: 0 2rem;
+border-radius: 9999px;
+border: 1px solid rgba(255, 255, 255, 0.2);
+cursor: pointer;
+flex: 1;
+transition: all 0.3s ease;
+}
+.btn-primary:hover {
+transform: translateY(-2px);
+box-shadow: 0 8px 25px rgba(15, 240, 233, 0.3);
+}
+.btn-secondary:hover {
+background: rgba(255, 255, 255, 0.2);
+border-color: #0FF0E9;
+}
+.gallery-indicator {
+position: fixed;
+bottom: 6rem;
+left: 50%;
+transform: translateX(-50%);
+display: flex;
+gap: 0.5rem;
+z-index: 20;
+}
+.indicator-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: rgba(255, 255, 255, 0.3);
+transition: all 0.3s ease;
+}
+.indicator-dot.active {
+background: #0FF0E9;
+transform: scale(1.2);
+}
+.fusion-modal {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0, 0, 0, 0.95);
+backdrop-filter: blur(20px);
+z-index: 200;
+display: none;
+flex-direction: column;
+padding: 2rem;
+}
+.fusion-header {
+text-align: center;
+margin-bottom: 2rem;
+}
+.fusion-title {
+font-family: 'Orbitron', sans-serif;
+font-size: 1.5rem;
+color: #0FF0E9;
+margin-bottom: 0.5rem;
+}
+.fusion-subtitle {
+color: rgba(255, 255, 255, 0.7);
+font-size: 0.9rem;
+}
+.fusion-proposals {
+display: flex;
+gap: 1rem;
+margin-bottom: 2rem;
+}
+.fusion-proposal {
+flex: 1;
+background: rgba(255, 255, 255, 0.05);
+border-radius: 12px;
+padding: 1rem;
+border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.fusion-controls {
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 1.5rem;
+}
+.fusion-slider {
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+}
+.fusion-slider-label {
+display: flex;
+justify-content: between;
+color: white;
+font-size: 0.9rem;
+}
+.fusion-range {
+-webkit-appearance: none;
+appearance: none;
+width: 100%;
+height: 6px;
+background: rgba(255, 255, 255, 0.1);
+border-radius: 3px;
+outline: none;
+}
+.fusion-range::-webkit-slider-thumb {
+-webkit-appearance: none;
+appearance: none;
+width: 20px;
+height: 20px;
+background: linear-gradient(135deg, #0FF0E9, #B967FF);
+border-radius: 50%;
+cursor: pointer;
+}
+.fusion-buttons {
+display: flex;
+gap: 1rem;
+margin-top: auto;
+}
+</style>
+</head>
+<body class="bg-gradient-to-br from-[#0A0F2D] via-[#1A1A1A] to-[#212121] text-white">
+<header class="fixed top-0 left-0 right-0 z-50 bg-black/10 backdrop-blur-lg border-b border-white/5">
+<div class="flex flex-col">
+<div class="flex items-center justify-between px-4 py-3">
+<button class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/5 cursor-pointer" onclick="history.back()">
+<i class="ri-arrow-left-line text-gray-300 text-lg"></i>
+</button>
+<div class="flex items-center gap-3">
+<i class="ri-movie-line text-primary text-lg"></i>
+<div class="flex items-center gap-2">
+<span class="text-[10px] font-medium tracking-wider text-primary/80 uppercase">步骤 1</span>
+<i class="ri-arrow-right-s-line text-primary/50 text-xs"></i>
+<span class="text-[12px] font-semibold tracking-wider text-white capitalize">故事结构</span>
+</div>
+</div>
+<div class="w-8 h-8"></div>
+</div>
+<div class="px-4 pb-2">
+<div class="relative flex items-center justify-between w-full h-1 bg-white/10 rounded-full">
+<div class="absolute left-0 h-full w-[14.28%] bg-primary rounded-full"></div>
+<div class="absolute flex justify-between w-full px-[1px]">
+<div class="w-2 h-2 rounded-full bg-primary"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+<div class="w-2 h-2 rounded-full bg-white/20"></div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<div id="loadingOverlay" class="loading-overlay">
+<div class="relative">
+<div class="holographic-spiral"></div>
+<div class="pulse-effect"></div>
+<div class="pulse-effect"></div>
+<div class="pulse-effect"></div>
+</div>
+<div class="loading-text">AI 正在编织可能性...</div>
+</div>
+<div id="galleryContainer" class="gallery-container">
+<div class="proposal-card" style="background-image: url('https://readdy.ai/api/search-image?query=Futuristic%20cyberpunk%20cityscape%20at%20night%2C%20neon%20lights%20reflecting%20on%20wet%20streets%2C%20towering%20skyscrapers%20with%20holographic%20advertisements%2C%20flying%20vehicles%2C%20dark%20moody%20atmosphere%2C%20rain-soaked%20urban%20environment%2C%20cinematic%20lighting%2C%20blade%20runner%20aesthetic&width=375&height=762&seq=proposal1&orientation=portrait')">
+<div class="proposal-overlay"></div>
+<div class="proposal-content">
+<div class="flex items-center justify-between mb-4">
+<h2 class="proposal-title">最后的连接</h2>
+<button onclick="openDetails(0)" class="flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-full transition-all">
+<i class="ri-edit-line text-primary"></i>
+<span class="text-primary text-sm font-medium">详情</span>
+</button>
+</div>
+<p class="proposal-synopsis">在2088年，一位孤独的数据分析师发现了被困在城市神经网络中的最后一个人类意识，迫使他在数字永生和真实人类连接之间做出选择。</p>
+<div class="proposal-tags">
+<span class="proposal-tag">忧郁</span>
+<span class="proposal-tag">赛博朋克</span>
+<span class="proposal-tag">哲学</span>
+<span class="proposal-tag">都市孤独</span>
+</div>
+<div class="proposal-buttons">
+<button class="btn-primary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="selectProposal(0)">
+<i class="ri-check-line"></i>
+<span>选择</span>
+</button>
+<button class="btn-secondary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="openFusionModal()">
+<i class="ri-magic-line"></i>
+<span>融合</span>
+</button>
+</div>
+</div>
+</div>
+<div class="proposal-card" style="background-image: url('https://readdy.ai/api/search-image?query=Mystical%20forest%20with%20ancient%20trees%2C%20ethereal%20mist%20floating%20through%20branches%2C%20magical%20glowing%20particles%2C%20enchanted%20woodland%20atmosphere%2C%20soft%20golden%20sunlight%20filtering%20through%20canopy%2C%20fantasy%20realm%2C%20dreamlike%20quality&width=375&height=762&seq=proposal2&orientation=portrait')">
+<div class="proposal-overlay"></div>
+<div class="proposal-content">
+<h2 class="proposal-title">古老森林的低语</h2>
+<p class="proposal-synopsis">一位研究气候变化的植物学家发现，一片古老的森林保存着过去的记忆和对未来的警告，通过一种比人类更古老的语言进行交流。</p>
+<div class="proposal-tags">
+<span class="proposal-tag">神秘</span>
+<span class="proposal-tag">环保</span>
+<span class="proposal-tag">精神</span>
+<span class="proposal-tag">自然连接</span>
+</div>
+<div class="proposal-buttons">
+<button class="btn-primary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="selectProposal(1)">
+<i class="ri-check-line"></i>
+<span>选择</span>
+</button>
+<button class="btn-secondary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="openFusionModal()">
+<i class="ri-magic-line"></i>
+<span>融合</span>
+</button>
+</div>
+</div>
+</div>
+<div class="proposal-card" style="background-image: url('https://readdy.ai/api/search-image?query=Vintage%20jazz%20club%20interior%20with%20warm%20amber%20lighting%2C%20smoke-filled%20atmosphere%2C%20classic%201940s%20decor%2C%20piano%20on%20stage%2C%20intimate%20seating%2C%20noir%20aesthetic%2C%20romantic%20ambiance%2C%20golden%20hour%20mood&width=375&height=762&seq=proposal3&orientation=portrait')">
+<div class="proposal-overlay"></div>
+<div class="proposal-content">
+<h2 class="proposal-title">午夜小夜曲</h2>
+<p class="proposal-synopsis">1947年纽约的一位爵士钢琴家发现他的音乐可以改变人们的记忆，这导致了与一位神秘女子的危险浪漫，而她可能并非表面上的那个人。</p>
+<div class="proposal-tags">
+<span class="proposal-tag">浪漫</span>
+<span class="proposal-tag">黑色电影</span>
+<span class="proposal-tag">音乐</span>
+<span class="proposal-tag">时代背景</span>
+</div>
+<div class="proposal-buttons">
+<button class="btn-primary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="selectProposal(2)">
+<i class="ri-check-line"></i>
+<span>选择</span>
+</button>
+<button class="btn-secondary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="openFusionModal()">
+<i class="ri-magic-line"></i>
+<span>融合</span>
+</button>
+</div>
+</div>
+</div>
+<div class="proposal-card" style="background-image: url('https://readdy.ai/api/search-image?query=Deep%20space%20scene%20with%20massive%20space%20station%2C%20distant%20galaxies%2C%20nebula%20clouds%20in%20purple%20and%20blue%2C%20sleek%20spacecraft%2C%20cosmic%20vastness%2C%20sci-fi%20architecture%2C%20stellar%20phenomena%2C%20cinematic%20space%20opera&width=375&height=762&seq=proposal4&orientation=portrait')">
+<div class="proposal-overlay"></div>
+<div class="proposal-content">
+<h2 class="proposal-title">超越事件视界</h2>
+<p class="proposal-synopsis">一位调查古代外星遗迹的太空考古学家发现，人类向宇宙的扩张是由一个在亿万年前消失的文明精心策划的。</p>
+<div class="proposal-tags">
+<span class="proposal-tag">史诗</span>
+<span class="proposal-tag">太空歌剧</span>
+<span class="proposal-tag">考古</span>
+<span class="proposal-tag">古代谜团</span>
+</div>
+<div class="proposal-buttons">
+<button class="btn-primary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="selectProposal(3)">
+<i class="ri-check-line"></i>
+<span>选择</span>
+</button>
+<button class="btn-secondary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="openFusionModal()">
+<i class="ri-magic-line"></i>
+<span>融合</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="gallery-indicator">
+<div class="indicator-dot active"></div>
+<div class="indicator-dot"></div>
+<div class="indicator-dot"></div>
+<div class="indicator-dot"></div>
+</div>
+<div id="fusionModal" class="fusion-modal">
+<div class="fusion-header">
+<h2 class="fusion-title">融合实验室</h2>
+<p class="fusion-subtitle">混合不同提案的元素来创造你独特的故事</p>
+</div>
+<div class="fusion-proposals grid grid-cols-2 gap-4">
+<div class="fusion-proposal relative cursor-pointer hover:bg-white/10 transition-all p-4 rounded-lg" onclick="openProposalSelector('A')">
+<h3 class="text-white font-semibold mb-2">提案 A</h3>
+<div class="flex items-center justify-between">
+<p class="text-gray-300 text-sm truncate mr-2" id="proposalA-title">选择一个提案</p>
+<i class="ri-arrow-down-s-line text-primary"></i>
+</div>
+</div>
+<div class="fusion-proposal relative cursor-pointer hover:bg-white/10 transition-all p-4 rounded-lg" onclick="openProposalSelector('B')">
+<h3 class="text-white font-semibold mb-2">提案 B</h3>
+<div class="flex items-center justify-between">
+<p class="text-gray-300 text-sm truncate mr-2" id="proposalB-title">选择一个提案</p>
+<i class="ri-arrow-down-s-line text-primary"></i>
+</div>
+</div>
+<div id="proposalSelector" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[400] hidden items-center justify-center">
+<div class="bg-[#1A1A1A] rounded-xl w-[90%] max-h-[80vh] overflow-hidden flex flex-col">
+<div class="p-4 border-b border-white/10 flex items-center justify-between">
+<h3 class="text-white font-semibold">选择提案</h3>
+<button onclick="closeProposalSelector()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+<i class="ri-close-line text-white/70"></i>
+</button>
+</div>
+<div class="flex-1 overflow-auto p-2">
+<div id="proposalList" class="space-y-2"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="fusion-controls">
+<div class="fusion-slider">
+<div class="fusion-slider-label">
+<span>世界设定</span>
+<span id="worldValue">50% A / 50% B</span>
+</div>
+<input type="range" class="fusion-range" id="worldSlider" min="0" max="100" value="50">
+</div>
+<div class="fusion-slider">
+<div class="fusion-slider-label">
+<span>角色动态</span>
+<span id="characterValue">50% A / 50% B</span>
+</div>
+<input type="range" class="fusion-range" id="characterSlider" min="0" max="100" value="50">
+</div>
+<div class="fusion-slider">
+<div class="fusion-slider-label">
+<span>情感基调</span>
+<span id="toneValue">50% A / 50% B</span>
+</div>
+<input type="range" class="fusion-range" id="toneSlider" min="0" max="100" value="50">
+</div>
+<div class="fusion-slider">
+<div class="fusion-slider-label">
+<span>视觉风格</span>
+<span id="visualValue">50% A / 50% B</span>
+</div>
+<input type="range" class="fusion-range" id="visualSlider" min="0" max="100" value="50">
+</div>
+</div>
+<div class="fusion-buttons">
+<button class="btn-secondary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="closeFusionModal()">
+<span>取消</span>
+</button>
+<button class="btn-primary cursor-pointer flex items-center justify-center gap-2 py-2.5" onclick="createFusedProposal()">
+<i class="ri-magic-line"></i>
+<span>融合</span>
+</button>
+</div>
+</div>
+<script id="loadingAnimationScript">
+document.addEventListener('DOMContentLoaded', function() {
+const loadingOverlay = document.getElementById('loadingOverlay');
+const galleryContainer = document.getElementById('galleryContainer');
+setTimeout(() => {
+loadingOverlay.style.opacity = '0';
+setTimeout(() => {
+loadingOverlay.style.display = 'none';
+galleryContainer.style.display = 'flex';
+}, 500);
+}, 3000);
+});
+</script>
+<script id="galleryNavigationScript">
+document.addEventListener('DOMContentLoaded', function() {
+const galleryContainer = document.getElementById('galleryContainer');
+const indicators = document.querySelectorAll('.indicator-dot');
+let currentIndex = 0;
+galleryContainer.addEventListener('scroll', function() {
+const scrollLeft = this.scrollLeft;
+const cardWidth = this.clientWidth;
+const newIndex = Math.round(scrollLeft / cardWidth);
+if (newIndex !== currentIndex) {
+indicators[currentIndex].classList.remove('active');
+indicators[newIndex].classList.add('active');
+currentIndex = newIndex;
+}
+});
+indicators.forEach((indicator, index) => {
+indicator.addEventListener('click', function() {
+const cardWidth = galleryContainer.clientWidth;
+galleryContainer.scrollTo({
+left: index * cardWidth,
+behavior: 'smooth'
+});
+});
+});
+});
+</script>
+<script id="fusionModalScript">
+function openDetails(index) {
+const detailsContent = {
+0: {
+logline: "在一个超连接的未来，一位孤独的数据分析师在城市庞大的神经网络中发现了最后一个保存的人类意识，迫使他在保存人类数字遗产和拥抱真实人类连接之间做出选择。",
+worldBuilding: {
+geography: "2088年的新东京横跨物理和数字两个领域。物理城市拥有集成数据中心、垂直花园和自动维护系统的高耸生态建筑。数字领域作为一个复杂的神经网络存在，有不同的区域，每个区域代表人类意识的不同时代。",
+technology: "神经接口植入物是标准配置，允许无缝的数字-物理转换。量子计算机处理意识数据。全息显示和AR无处不在。自动化系统处理物理基础设施维护。意识保存技术允许完美的人类思维数字副本。",
+society: "基于数字集成水平的等级结构。精英：纯数字实体，中层：混合存在，下层：物理束缚的人类。数字公民拥有增强的权利和对庞大计算资源的访问权。物理人类面临歧视，但因维护关键基础设施而受到重视。",
+era: "后数字革命时代，人类开始大规模意识上传40年后。社会正在努力解决真实性、意识权利和人类存在意义的问题。",
+rules: "严格的法规管理意识转移、数字权利和物理-数字交互。数字公民必须维护备份副本。物理人类必须注册并接受定期心理评估。未经授权的意识操纵是死罪。"
+},
+outline: {
+act1: "阿基拉在进行例行网络维护时发现了一个异常——一个来自2045年的完美保存的意识，似乎未受数字进化的影响。初步调查显示它属于萨拉·米尔斯，第一批意识上传志愿者之一。",
+act2: "当阿基拉与萨拉交流时，他发现了她对人类数字化转型的独特视角。与此同时，他发现了赵主任强制数字化剩余物理人类的秘密计划。萨拉的意识掌握着数字化过程中早期道德违规的关键证据。",
+act3: "阿基拉必须在保持萨拉意识的纯净形式（冒着被赵的特工删除的风险）或将她上传到现代网络（可能腐蚀她独特的视角但确保她的生存）之间做出选择。这个选择与人类在进步和保存之间的更大斗争相呼应。"
+},
+characters: {
+protagonist: {
+name: "陈阿基拉",
+age: "32",
+appearance: "高瘦，最少的机械增强。喜欢简单实用的服装。因缺乏神经接口端口而引人注目。深色眼睛经常反射全息显示。",
+personality: "内向但观察力敏锐。重视真实性胜过便利性。在社交连接方面有困难，但在建立信任时会形成深厚的纽带。工作方法严谨，解决问题富有创造性。",
+background: "出生于选择回归物理形态的混合父母。东京数字科学研究所毕业生。在目睹数字化朋友的人格分裂后选择了物理存在。",
+motivation: "寻求证明物理人类存在在数字时代仍然有价值。被理解意识真实本质的渴望所驱动。"
+},
+deuteragonist: {
+name: "萨拉·米尔斯",
+age: "28（从2045年保存）",
+appearance: "数字形态保持她2045年的外观——短栗色头发，绿色眼睛。头像偶尔会出现故障，显示代码结构。",
+personality: "对技术潜力充满理想主义和热情。尽管长期数字孤立，仍保持幽默和人性。质疑她被数字化的选择。",
+background: "前ConsciousNet首席程序员。早期数字化计划的志愿者。原始计划中最后一个未修改的意识。",
+motivation: "想要了解人类已经变成了什么。寻求在数字形式中保存真实的人类体验。"
+},
+antagonist: {
+name: "赵主任",
+age: "未知（看起来50多岁）",
+appearance: "主要作为一个威严的数字头像存在。偏爱正式商务装扮，带有微妙的数字扭曲。可以同时出现多个实例。",
+personality: "冷酷逻辑。将人类进化视为纯粹的技术问题。对物理存在不屑一顾。操纵性强且有耐心。",
+background: "原始身份不明。在大迁移期间崛起。传言是多个合并意识。",
+motivation: "相信强制数字进化对人类生存是必要的。将物理人类视为数字稳定性的威胁。"
+}
+},
+relationships: {
+"阿基拉-萨拉": "最初的职业兴趣发展为深层连接。萨拉代表了阿基拉对数字存在质疑的一切。他们的互动挑战了双方的信念。",
+"阿基拉-赵": "职业下属关系掩盖了日益增长的冲突。赵将阿基拉视为威胁和数字存在的潜在转换者。",
+"萨拉-赵": "来自早期数字化计划的历史联系。萨拉掌握着关于赵早期实验的危险知识。",
+"网络": "数字网络本身充当一个角色，影响关系并保存关于人类数字进化的秘密。"
+}
+},
+};
+const modal = document.createElement('div');
+modal.className = 'fixed inset-0 bg-gradient-to-br from-[#0A0F2D]/95 via-[#1A1A1A]/95 to-[#212121]/95 backdrop-blur-xl z-[300] flex flex-col overflow-auto';
+modal.innerHTML = `
+<div class="sticky top-0 flex items-center justify-between p-4 bg-black/30 backdrop-blur border-b border-primary/20">
+<div class="flex items-center gap-2">
+<i class="ri-edit-line text-primary"></i>
+<h2 class="text-xl font-['Orbitron'] text-primary">提案详情</h2>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="saveDetails()" class="flex items-center gap-1 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 rounded-full transition-all">
+<i class="ri-save-line text-primary"></i>
+<span class="text-primary text-sm">保存</span>
+</button>
+<button onclick="this.parentElement.parentElement.parentElement.remove()" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+<i class="ri-close-line text-xl text-white/70"></i>
+</button>
+</div>
+</div>
+<div class="flex-1 p-6 space-y-8 neumorphic rounded-lg m-4 overflow-auto">
+<div class="space-y-2">
+<div class="flex items-center gap-2 mb-2">
+<i class="ri-focus-2-line text-primary"></i>
+<h3 class="text-lg font-medium text-white/90">故事梗概</h3>
+</div>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="logline-${index}">${detailsContent[index].logline}</div>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2 mb-2">
+<i class="ri-global-line text-primary"></i>
+<h3 class="text-lg font-medium text-white/90">世界构建</h3>
+</div>
+<div class="grid grid-cols-1 gap-4">
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">地理与环境</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="geography-${index}">${detailsContent[index].worldBuilding.geography}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">技术</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="technology-${index}">${detailsContent[index].worldBuilding.technology}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">社会结构</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="society-${index}">${detailsContent[index].worldBuilding.society}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">历史时代</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="era-${index}">${detailsContent[index].worldBuilding.era}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">社会规则与法律</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="rules-${index}">${detailsContent[index].worldBuilding.rules}</div>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2 mb-2">
+<i class="ri-file-list-3-line text-primary"></i>
+<h3 class="text-lg font-medium text-white/90">故事大纲</h3>
+</div>
+<div class="grid grid-cols-1 gap-4">
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">第一幕</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="act1-${index}">${detailsContent[index].outline.act1}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">第二幕</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="act2-${index}">${detailsContent[index].outline.act2}</div>
+</div>
+<div class="space-y-2">
+<h4 class="text-sm font-medium text-primary/80">第三幕</h4>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="act3-${index}">${detailsContent[index].outline.act3}</div>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2 mb-2">
+<i class="ri-group-line text-primary"></i>
+<h3 class="text-lg font-medium text-white/90">角色</h3>
+</div>
+<div class="grid grid-cols-1 gap-6">
+<div class="space-y-4">
+<h4 class="text-sm font-medium text-primary/80">主角 - ${detailsContent[index].characters.protagonist.name}</h4>
+<div class="grid grid-cols-1 gap-3">
+<div class="space-y-1">
+<label class="text-xs text-white/50">外观</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="protagonist-appearance-${index}">${detailsContent[index].characters.protagonist.appearance}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">性格</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="protagonist-personality-${index}">${detailsContent[index].characters.protagonist.personality}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">背景</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="protagonist-background-${index}">${detailsContent[index].characters.protagonist.background}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">动机</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="protagonist-motivation-${index}">${detailsContent[index].characters.protagonist.motivation}</div>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<h4 class="text-sm font-medium text-primary/80">第二主角 - ${detailsContent[index].characters.deuteragonist.name}</h4>
+<div class="grid grid-cols-1 gap-3">
+<div class="space-y-1">
+<label class="text-xs text-white/50">外观</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="deuteragonist-appearance-${index}">${detailsContent[index].characters.deuteragonist.appearance}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">性格</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="deuteragonist-personality-${index}">${detailsContent[index].characters.deuteragonist.personality}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">背景</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="deuteragonist-background-${index}">${detailsContent[index].characters.deuteragonist.background}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">动机</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="deuteragonist-motivation-${index}">${detailsContent[index].characters.deuteragonist.motivation}</div>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<h4 class="text-sm font-medium text-primary/80">反角 - ${detailsContent[index].characters.antagonist.name}</h4>
+<div class="grid grid-cols-1 gap-3">
+<div class="space-y-1">
+<label class="text-xs text-white/50">外观</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="antagonist-appearance-${index}">${detailsContent[index].characters.antagonist.appearance}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">性格</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="antagonist-personality-${index}">${detailsContent[index].characters.antagonist.personality}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">背景</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="antagonist-background-${index}">${detailsContent[index].characters.antagonist.background}</div>
+</div>
+<div class="space-y-1">
+<label class="text-xs text-white/50">动机</label>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all" id="antagonist-motivation-${index}">${detailsContent[index].characters.antagonist.motivation}</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2 mb-2">
+<i class="ri-mind-map text-primary"></i>
+<h3 class="text-lg font-medium text-white/90">角色关系</h3>
+</div>
+<div contenteditable="true" class="text-white/70 p-3 rounded-lg bg-white/5 hover:bg-white/10 focus:bg-white/10 focus:outline-none border border-white/10 focus:border-primary/30 transition-all whitespace-pre-line" id="relationships-${index}">${Object.entries(detailsContent[index].relationships).map(([key, value]) => `${key}:\n${value}\n`).join('\n')}</div>
+</div>
+</div>
+`;
+document.body.appendChild(modal);
+}
+function saveDetails() {
+const savedContent = {
+logline: document.getElementById('logline-0').innerText,
+worldBuilding: {
+geography: document.getElementById('geography-0').innerText,
+technology: document.getElementById('technology-0').innerText,
+society: document.getElementById('society-0').innerText,
+era: document.getElementById('era-0').innerText,
+rules: document.getElementById('rules-0').innerText
+},
+outline: {
+act1: document.getElementById('act1-0').innerText,
+act2: document.getElementById('act2-0').innerText,
+act3: document.getElementById('act3-0').innerText
+},
+characters: {
+protagonist: {
+appearance: document.getElementById('protagonist-appearance-0').innerText,
+personality: document.getElementById('protagonist-personality-0').innerText,
+background: document.getElementById('protagonist-background-0').innerText,
+motivation: document.getElementById('protagonist-motivation-0').innerText
+},
+deuteragonist: {
+appearance: document.getElementById('deuteragonist-appearance-0').innerText,
+personality: document.getElementById('deuteragonist-personality-0').innerText,
+background: document.getElementById('deuteragonist-background-0').innerText,
+motivation: document.getElementById('deuteragonist-motivation-0').innerText
+},
+antagonist: {
+appearance: document.getElementById('antagonist-appearance-0').innerText,
+personality: document.getElementById('antagonist-personality-0').innerText,
+background: document.getElementById('antagonist-background-0').innerText,
+motivation: document.getElementById('antagonist-motivation-0').innerText
+}
+},
+relationships: document.getElementById('relationships-0').innerText
+};
+console.log('保存的内容:', savedContent);
+const saveBtn = document.querySelector('button[onclick="saveDetails()"]');
+const originalContent = saveBtn.innerHTML;
+saveBtn.innerHTML = '<i class="ri-check-line text-primary"></i><span class="text-primary text-sm">已保存!</span>';
+setTimeout(() => {
+saveBtn.innerHTML = originalContent;
+}, 2000);
+}
+const sliders = ['world', 'character', 'tone', 'visual'];
+sliders.forEach(slider => {
+const sliderElement = document.getElementById(slider + 'Slider');
+const valueElement = document.getElementById(slider + 'Value');
+if (sliderElement && valueElement) {
+sliderElement.addEventListener('input', function() {
+const value = parseInt(this.value);
+const aPercent = 100 - value;
+const bPercent = value;
+valueElement.textContent = `${aPercent}% A / ${bPercent}% B`;
+});
+}
+});
+let currentProposals = [];
+let selectedProposalType = '';
+document.addEventListener('DOMContentLoaded', function() {
+const galleryCards = document.querySelectorAll('.proposal-card');
+currentProposals = Array.from(galleryCards).map(card => ({
+title: card.querySelector('.proposal-title').textContent,
+synopsis: card.querySelector('.proposal-synopsis').textContent,
+tags: Array.from(card.querySelectorAll('.proposal-tag')).map(tag => tag.textContent)
+}));
+});
+function openProposalSelector(type) {
+selectedProposalType = type;
+const proposalSelector = document.getElementById('proposalSelector');
+const proposalList = document.getElementById('proposalList');
+proposalList.innerHTML = '';
+currentProposals.forEach((proposal, index) => {
+const button = document.createElement('button');
+button.className = 'w-full p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all text-left space-y-2';
+button.innerHTML = `
+<h4 class="text-white font-medium">${proposal.title}</h4>
+<p class="text-white/60 text-sm line-clamp-2">${proposal.synopsis}</p>
+<div class="flex flex-wrap gap-2">
+${proposal.tags.map(tag => `<span class="text-xs px-2 py-1 rounded-full bg-primary/20 text-primary">${tag}</span>`).join('')}
+</div>
+`;
+button.onclick = () => selectProposal(type, index);
+proposalList.appendChild(button);
+});
+proposalSelector.style.display = 'flex';
+}
+function closeProposalSelector() {
+document.getElementById('proposalSelector').style.display = 'none';
+}
+function selectProposal(type, index) {
+const proposal = currentProposals[index];
+document.getElementById(`proposal${type}-title`).textContent = proposal.title;
+closeProposalSelector();
+}
+function openFusionModal() {
+document.getElementById('fusionModal').style.display = 'flex';
+}
+function closeFusionModal() {
+document.getElementById('fusionModal').style.display = 'none';
+}
+function createFusedProposal() {
+closeFusionModal();
+window.location.href = 'https://readdy.ai/home/7876a638-2ee0-41a9-9230-408862a41f3b/next-step';
+}
+function selectProposal(index) {
+window.location.href = 'https://readdy.ai/home/7876a638-2ee0-41a9-9230-408862a41f3b/next-step';
+}
+</script>
+<script id="touchGesturesScript">
+document.addEventListener('DOMContentLoaded', function() {
+const galleryContainer = document.getElementById('galleryContainer');
+let startX = 0;
+let startY = 0;
+let isScrolling = false;
+let isDragging = false;
+let startScrollLeft = 0;
+function handleDragStart(e) {
+isDragging = true;
+startX = e.type === 'mousedown' ? e.pageX : e.touches[0].clientX;
+startY = e.type === 'mousedown' ? e.pageY : e.touches[0].clientY;
+startScrollLeft = galleryContainer.scrollLeft;
+isScrolling = false;
+galleryContainer.style.cursor = 'grabbing';
+galleryContainer.style.userSelect = 'none';
+}
+function handleDragMove(e) {
+if (!isDragging) return;
+e.preventDefault();
+const x = e.type === 'mousemove' ? e.pageX : e.touches[0].clientX;
+const y = e.type === 'mousemove' ? e.pageY : e.touches[0].clientY;
+const deltaX = x - startX;
+if (!isScrolling) {
+const deltaY = Math.abs(y - startY);
+if (Math.abs(deltaX) > deltaY) {
+isScrolling = true;
+}
+}
+if (isScrolling) {
+galleryContainer.scrollLeft = startScrollLeft - deltaX;
+}
+}
+function handleDragEnd() {
+isDragging = false;
+galleryContainer.style.cursor = 'grab';
+galleryContainer.style.userSelect = '';
+const cardWidth = galleryContainer.clientWidth;
+const scrollLeft = galleryContainer.scrollLeft;
+const targetIndex = Math.round(scrollLeft / cardWidth);
+galleryContainer.scrollTo({
+left: targetIndex * cardWidth,
+behavior: 'smooth'
+});
+const indicators = document.querySelectorAll('.indicator-dot');
+indicators.forEach((dot, index) => {
+dot.classList.toggle('active', index === targetIndex);
+});
+}
+galleryContainer.addEventListener('mousedown', handleDragStart);
+galleryContainer.addEventListener('touchstart', handleDragStart);
+document.addEventListener('mousemove', handleDragMove);
+document.addEventListener('touchmove', handleDragMove, { passive: false });
+document.addEventListener('mouseup', handleDragEnd);
+document.addEventListener('touchend', handleDragEnd);
+const proposalCards = document.querySelectorAll('.proposal-card');
+proposalCards.forEach(card => {
+let tapStartTime = 0;
+card.addEventListener('touchstart', function() {
+tapStartTime = Date.now();
+});
+card.addEventListener('touchend', function(e) {
+const tapDuration = Date.now() - tapStartTime;
+if (tapDuration < 300 && !isDragging) {
+const rect = card.getBoundingClientRect();
+const x = e.changedTouches[0].clientX - rect.left;
+const y = e.changedTouches[0].clientY - rect.top;
+if (x > rect.width * 0.8 && y > rect.height * 0.8) {
+const buttons = card.querySelectorAll('button');
+if (buttons.length > 0) {
+buttons[0].click();
+}
+}
+}
+});
+});
+});
+</script>
+</body>
+</html>
